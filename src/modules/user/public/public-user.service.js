@@ -1,8 +1,7 @@
 import mongoose from "mongoose";
 import { getUserFromToken } from "../../../common/utils/auth.helper.js";
 import { ApiError } from "../../../common/utils/apiError.js";
-import User from "../../../models/user/User.js";
-import { Subject, Topic } from "../../../models/index.js";
+import { User, Subject, Topic, Update } from "../../../models/index.js";
 
 function escapeRegex(text = "") {
   return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
@@ -80,12 +79,16 @@ export class PublicUserService {
       $or: [{ visibility: "public" }, { visibility: { $exists: false } }],
     };
 
-    const [totalSubjects, totalTopics] = await Promise.all([
+    const [totalSubjects, totalTopics, totalUpdates] = await Promise.all([
       Subject.countDocuments({
         userId: user._id,
         ...visibilityCondition,
       }),
       Topic.countDocuments({
+        userId: user._id,
+        ...visibilityCondition,
+      }),
+      Update.countDocuments({
         userId: user._id,
         ...visibilityCondition,
       }),
@@ -101,6 +104,7 @@ export class PublicUserService {
       createdAt: user.createdAt,
       totalSubjects,
       totalTopics,
+      totalUpdates,
     };
   }
 }
