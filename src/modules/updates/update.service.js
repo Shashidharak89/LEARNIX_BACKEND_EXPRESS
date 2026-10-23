@@ -10,11 +10,12 @@ export class UpdateService {
   }
 
   /**
-   * Fetch a single update by ID with visibility allowed for public or unlisted.
+   * Fetch a single update by ID with visibility allowed for public, unlisted, or private (authorized uploader).
    */
-  static async getUpdateById(id) {
-    return PublicUpdatesService.getUpdateById(id);
+  static async getUpdateById(id, token = null) {
+    return PublicUpdatesService.getUpdateById(id, token);
   }
+
 
   /**
    * Fetch updates belonging to a specific authenticated user considering all visibilities.

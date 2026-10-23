@@ -1,5 +1,6 @@
 import { asyncHandler } from "../../../common/utils/asyncHandler.js";
 import { ApiResponse } from "../../../common/utils/apiResponse.js";
+import { extractTokenFromHeader } from "../../../common/utils/auth.helper.js";
 import { PublicUpdatesService } from "./public-updates.service.js";
 
 /**
@@ -24,17 +25,20 @@ export const getUpdates = asyncHandler(async (req, res) => {
 });
 
 /**
- * Controller to get a single update by ID (public or unlisted).
- * GET /api/update/getupdate/:id
+ * Controller to get a single update by ID (public, unlisted, or private with authorization).
+ * GET /api/update/getupdate/:id, GET /api/updates/getupdate/:id
  */
 export const getUpdateById = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const token = extractTokenFromHeader(req);
 
-  const update = await PublicUpdatesService.getUpdateById(id);
+  const update = await PublicUpdatesService.getUpdateById(id, token);
 
   return ApiResponse.success(res, {
     statusCode: 200,
     message: "Update fetched successfully",
     data: update,
+    extra: update,
   });
 });
+

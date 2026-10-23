@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Update from "../../../models/updates/Update.js";
 import User from "../../../models/user/User.js";
 import { ApiError } from "../../../common/utils/apiError.js";
+import { getUserFromToken } from "../../../common/utils/auth.helper.js";
 
 function escapeRegex(text = "") {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -107,9 +108,10 @@ export class PublicUpdatesService {
   }
 
   /**
-   * Fetch a single public or unlisted update by ID.
+   * Fetch a single public, unlisted, or private (authorized uploader) update by ID.
    */
-  static async getUpdateById(id) {
+  static async getUpdateById(id, token = null) {
+
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       throw new ApiError(400, "Invalid update ID");
     }
@@ -120,13 +122,25 @@ export class PublicUpdatesService {
       throw new ApiError(404, "Update not found");
     }
 
-    const isAllowed =
+    const isPublicOrUnlisted =
       update.visibility === "public" ||
       update.visibility === "unlisted" ||
       !update.visibility;
 
-    if (!isAllowed) {
-      throw new ApiError(404, "Update not found or is private");
+    if (!isPublicOrUnlisted) {
+      // It is private: user must be authenticated and must be the uploader
+      if (!token) {
+        throw new ApiError(401, "This update is private. Authentication is required.");
+      }
+
+      const { user, error } = await getUserFromToken(token);
+      if (error || !user || !user._id) {
+        throw new ApiError(401, "Invalid or expired token for viewing private update.");
+      }
+
+      if (user._id.toString() !== update.userId?.toString()) {
+        throw new ApiError(403, "Access denied. Only the author can view this private update.");
+      }
     }
 
     let author = null;
@@ -159,3 +173,4 @@ export class PublicUpdatesService {
     };
   }
 }
+
