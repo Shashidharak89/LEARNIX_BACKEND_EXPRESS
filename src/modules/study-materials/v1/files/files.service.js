@@ -37,21 +37,44 @@ export class SMFilesService {
     };
   }
 
-  static async getFilesBySubject({ subjectId, page = 1, limit = 20 }) {
+  static async getFilesBySubject({ subjectId, page = 1, limit = 20, type = "default" }) {
     if (!subjectId) {
       throw new ApiError(400, "subjectId query parameter is required");
     }
 
-    const p = Math.max(1, parseInt(page) || 1);
-    const l = Math.max(1, parseInt(limit) || 20);
+    const p = Math.max(1, parseInt(page, 10) || 1);
+    const l = Math.max(1, parseInt(limit, 10) || 20);
     const skip = (p - 1) * l;
 
-    const query = { sub: subjectId };
+    const normalizedType = String(type || "default").toLowerCase().trim();
 
-    const [records, total] = await Promise.all([
+    let query = { sub: subjectId };
+    if (normalizedType === "external") {
+      query.type = "external";
+    } else if (normalizedType === "all") {
+      // all files
+    } else {
+      // default: regular files
+      query.$or = [{ type: "default" }, { type: { $exists: false } }, { type: null }];
+    }
+
+    const defaultQuery = {
+      sub: subjectId,
+      $or: [{ type: "default" }, { type: { $exists: false } }, { type: null }],
+    };
+    const externalQuery = {
+      sub: subjectId,
+      type: "external",
+    };
+
+    const [records, total, defaultCount, externalCount] = await Promise.all([
       SMFiles.find(query).sort({ createdAt: 1 }).skip(skip).limit(l).lean(),
       SMFiles.countDocuments(query),
+      SMFiles.countDocuments(defaultQuery),
+      SMFiles.countDocuments(externalQuery),
     ]);
+
+    const totalPages = Math.ceil(total / l);
 
     return {
       success: true,
@@ -59,9 +82,13 @@ export class SMFilesService {
         total,
         page: p,
         limit: l,
-        totalPages: Math.ceil(total / l),
+        totalPages,
+        hasMore: p < totalPages,
       },
       data: records,
+      defaultCount,
+      externalCount,
     };
   }
 }
+
