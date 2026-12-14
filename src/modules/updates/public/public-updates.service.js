@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Update from "../../../models/updates/Update.js";
+import Interaction from "../../../models/updates/UpdatesInteraction.js";
 import User from "../../../models/user/User.js";
 import { ApiError } from "../../../common/utils/apiError.js";
 import { getUserFromToken } from "../../../common/utils/auth.helper.js";
@@ -76,10 +77,13 @@ export class PublicUpdatesService {
     const userMap = new Map();
     users.forEach((u) => userMap.set(u._id.toString(), u));
 
+    const counts = await Interaction.find({ update_id: { $in: updates.map(u => u._id) } }).lean();
+    const views = new Map(counts.map(row => [String(row.update_id), row.views]));
     const enrichedUpdates = updates.map((u) => {
       const user = u.userId ? userMap.get(u.userId.toString()) : null;
       return {
         _id: u._id,
+        views: views.get(String(u._id)) ?? 0,
         title: u.title,
         content: u.content,
         links: u.links || [],
@@ -159,7 +163,9 @@ export class PublicUpdatesService {
       }
     }
 
+    const interaction = await Interaction.findOneAndUpdate({ update_id: update._id }, { $inc: { views: 1 } }, { upsert: true, new: true }).lean();
     return {
+      views: interaction.views,
       _id: update._id,
       title: update.title,
       content: update.content,

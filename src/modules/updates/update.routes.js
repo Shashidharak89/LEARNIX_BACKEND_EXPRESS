@@ -12,6 +12,30 @@ import {
 
 const router = Router();
 
+// Use the website's account library so saves are visible on both clients.
+const library = "https://www.learnixweb.duckdns.org/api/learn-later";
+async function forwardLibrary(req, res, next) {
+  try {
+    const id = req.params.id;
+    if (id && !/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
+    const isAdd = req.method === "PUT";
+    const url = req.method === "GET" ? library + "?type=update" :
+      isAdd ? library : library + "/" + encodeURIComponent("update#" + id);
+    const upstream = await fetch(url, {
+      method: isAdd ? "POST" : req.method,
+      headers: { Authorization: req.headers.authorization, "Content-Type": "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      body: isAdd ? JSON.stringify({ type: "update", targetId: id, action: "add",
+        title: String(req.body?.title || "Update"), url: "/updates/" + id }) : undefined
+    });
+    res.status(upstream.status).json(await upstream.json());
+  } catch (error) { next(error); }
+}
+router.get("/learn-later", authenticate, forwardLibrary);
+router.put("/learn-later/:id", authenticate, forwardLibrary);
+router.delete("/learn-later/:id", authenticate, forwardLibrary);
+
 // Authorized user updates endpoints (re
 // quires Authorization header)
 // Handles /api/updates/user/* and /api/updates/authorized/*
