@@ -1,3 +1,4 @@
+import libraryRoutes from "./modules/library/library.routes.js";
 import express from "express";
 import cors from "cors";
 import updateRoutes from "./modules/updates/update.routes.js";
@@ -21,6 +22,7 @@ app.use(
   })
 );
 
+app.use("/api/library", libraryRoutes);
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 
