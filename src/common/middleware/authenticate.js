@@ -58,6 +58,18 @@ export async function authenticate(req, res, next) {
   }
 }
 
+/**
+ * Optional auth for catalog endpoints: treat an absent or empty Bearer token as
+ * a guest, while still validating any token that was actually supplied.
+ */
+export function optionalAuthenticate(req, res, next) {
+  const authHeader = req.headers?.authorization || req.headers?.Authorization || "";
+  const normalized = typeof authHeader === "string" ? authHeader.trim() : "";
+  const bearerMatch = normalized.match(/^Bearer(?:\s+(.*))?$/i);
+  const token = bearerMatch ? (bearerMatch[1] || "").trim() : normalized;
+  return token ? authenticate(req, res, next) : next();
+}
+
 // Aliases for middleware naming convenience
 export const verifyToken = authenticate;
 export const verifyTokenMiddleware = authenticate;

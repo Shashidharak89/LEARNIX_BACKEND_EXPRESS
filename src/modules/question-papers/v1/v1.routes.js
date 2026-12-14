@@ -7,7 +7,7 @@ import semestersRoutes from "./semesters/semesters.routes.js";
 import compiledRoutes from "./compiled/compiled.routes.js";
 import imagesRoutes from "./images/images.routes.js";
 import { getSubjects } from "./subjects/subjects.controller.js";
-import { authenticate } from "../../../common/middleware/authenticate.js";
+import { authenticate, optionalAuthenticate } from "../../../common/middleware/authenticate.js";
 
 const router = Router();
 
@@ -33,6 +33,6 @@ router.use("/semesters", semestersRoutes);
 router.use("/compiled", compiledRoutes);
 
 // /api/qp/v1/images
-router.use("/images", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next(), imagesRoutes);
+router.use("/images", optionalAuthenticate, imagesRoutes);
 
 export default router;

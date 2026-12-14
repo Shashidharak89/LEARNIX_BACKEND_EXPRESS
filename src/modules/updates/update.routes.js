@@ -4,7 +4,7 @@ import { Router } from "express";
 import publicUpdatesRoutes from "./public/public-updates.routes.js";
 import authorizedUpdatesRoutes from "./authorized/authorized-updates.routes.js";
 import latestTitlesRoutes from "./latest-titles/latest-titles.routes.js";
-import { authenticate } from "../../common/middleware/authenticate.js";
+import { authenticate, optionalAuthenticate } from "../../common/middleware/authenticate.js";
 import { uploadFilesMiddleware } from "../../common/middleware/upload.js";
 import {
   createUpdateDirect,
@@ -59,13 +59,13 @@ router.delete("/delete/:id", authenticate, deleteUpdateById);
 router.delete("/deleteupdate/:id", authenticate, deleteUpdateById);
 
 // Redis-cached latest titles endpoint: /api/updates/latest-titles
-router.get("/latest-titles", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
-router.get("/getlatesttitles", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
+router.get("/latest-titles", optionalAuthenticate);
+router.get("/getlatesttitles", optionalAuthenticate);
 router.use("/", latestTitlesRoutes);
 
 // Public updates endpoints: /api/updates/getupdates, /api/updates/getupdate/:id
-router.get("/getupdates", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
-router.get("/getupdate/:id", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
+router.get("/getupdates", optionalAuthenticate);
+router.get("/getupdate/:id", optionalAuthenticate);
 router.use("/", publicUpdatesRoutes);
 
 export default router;

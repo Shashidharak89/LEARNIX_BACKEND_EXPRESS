@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getResources, getResourceById, getRecentSubjects } from "./resource.controller.js";
-import { authenticate } from "../../common/middleware/authenticate.js";
+import { optionalAuthenticate } from "../../common/middleware/authenticate.js";
 
 const router = Router();
 
@@ -12,10 +12,10 @@ router.get("/recentsubjects", getRecentSubjects);
 router.get("/recent-subjects", getRecentSubjects);
 
 // GET /api/resources/getresource/:id
-router.get("/getresource/:id", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next(), getResourceById);
+router.get("/getresource/:id", optionalAuthenticate, getResourceById);
 
 // GET /api/resources/getbytopicid/:id (alias for legacy compatibility)
-router.get("/getbytopicid/:id", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next(), getResourceById);
+router.get("/getbytopicid/:id", optionalAuthenticate, getResourceById);
 
 export default router;
 
