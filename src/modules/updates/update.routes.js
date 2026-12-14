@@ -36,7 +36,7 @@ router.use("/authorized", authorizedUpdatesRoutes);
 
 // Root-level authorized create update endpoints with multiple file uploads (requires Authorization header)
 // POST /api/updates/upload, POST /api/updates/create, POST /api/updates
-router.get("/upload", (req, res) => {
+router.get("/upload", authenticate, (req, res) => {
   res.status(200).json({
     success: true,
     message: "Learnix Updates upload endpoint. Use POST with multipart/form-data for direct upload or WebSocket at /ws/updates/upload",
@@ -59,9 +59,13 @@ router.delete("/delete/:id", authenticate, deleteUpdateById);
 router.delete("/deleteupdate/:id", authenticate, deleteUpdateById);
 
 // Redis-cached latest titles endpoint: /api/updates/latest-titles
+router.get("/latest-titles", authenticate);
+router.get("/getlatesttitles", authenticate);
 router.use("/", latestTitlesRoutes);
 
 // Public updates endpoints: /api/updates/getupdates, /api/updates/getupdate/:id
+router.get("/getupdates", authenticate);
+router.get("/getupdate/:id", authenticate);
 router.use("/", publicUpdatesRoutes);
 
 export default router;

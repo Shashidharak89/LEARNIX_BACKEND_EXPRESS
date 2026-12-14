@@ -7,7 +7,7 @@ import { LatestTitlesService } from "./latest-titles.service.js";
  * GET /api/updates/latest-titles
  */
 export const getLatest3Titles = asyncHandler(async (req, res) => {
-  const result = await LatestTitlesService.getLatest3Titles();
+  const result = await LatestTitlesService.getLatest3Titles(req.user?._id);
 
   return ApiResponse.success(res, {
     statusCode: 200,

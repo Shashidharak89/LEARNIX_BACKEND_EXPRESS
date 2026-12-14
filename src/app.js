@@ -10,6 +10,8 @@ import qpRoutes from "./modules/question-papers/question-papers.routes.js";
 import { downloadPdf } from "./modules/question-papers/pdf/pdf.controller.js";
 import { errorHandler } from "./common/middleware/errorHandler.js";
 import { ApiError } from "./common/utils/apiError.js";
+import authSessionRoutes from "./modules/auth-sessions/auth-sessions.routes.js";
+import { authenticate } from "./common/middleware/authenticate.js";
 
 const app = express();
 
@@ -18,11 +20,12 @@ app.use(
   cors({
     origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Client-Type", "X-Device-Type", "X-Device-OS", "X-Device-Browser", "X-Device-Id"],
   })
 );
 
 app.use("/api/library", libraryRoutes);
+app.use("/api/auth/sessions", authSessionRoutes);
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 
@@ -43,7 +46,7 @@ app.get(["/ws/updates/upload", "/ws/updates", "/api/updates/ws"], (req, res) => 
 // Feature Routes
 // Mount both /api/updates and /api/update to handle /api/updates/getupdates and /api/update/getupdate/:id
 app.use("/api/updates", updateRoutes);
-app.use("/api/update", updateRoutes);
+app.use("/api/update", authenticate, updateRoutes);
 
 // Resources routes: /api/resources/getresources and legacy /api/work aliases
 app.use("/api/resources", resourceRoutes);
@@ -51,13 +54,13 @@ app.use("/api/work", resourceRoutes);
 
 // Study Materials routes: /api/study-materials, /api/sm/tree, /api/sm/v1/*
 app.use("/api/study-materials", legacyStudyMaterialsRoutes);
-app.use("/api/sm", smRoutes);
+app.use("/api/sm", authenticate, smRoutes);
 
 // Question Papers routes: /api/qp/v1/*, /api/qp/download-pdf
-app.use("/api/qp", qpRoutes);
+app.use("/api/qp", authenticate, qpRoutes);
 
 // Shared PDF generation endpoint for QP and Works
-app.post("/api/work/download-pdf", downloadPdf);
+app.post("/api/work/download-pdf", authenticate, downloadPdf);
 
 // User & Auth routes: /api/user/me, /api/auth/me, /api/me
 app.use("/api/user", userRoutes);

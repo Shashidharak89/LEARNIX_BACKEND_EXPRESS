@@ -7,8 +7,10 @@ import semestersRoutes from "./semesters/semesters.routes.js";
 import compiledRoutes from "./compiled/compiled.routes.js";
 import imagesRoutes from "./images/images.routes.js";
 import { getSubjects } from "./subjects/subjects.controller.js";
+import { authenticate } from "../../../common/middleware/authenticate.js";
 
 const router = Router();
+router.use(authenticate);
 
 // /api/qp/v1/subjects?page=1&size=20&keyword="" (Handles both initial load and search)
 router.use("/subjects", subjectsRoutes);

@@ -1,9 +1,9 @@
 import { ApiError } from "../utils/apiError.js";
 import {
   extractTokenFromHeader,
-  resolveUserFromToken,
 } from "../utils/auth.helper.js";
 import User from "../../models/user/User.js";
+import { authenticateRequestToken } from "../../modules/auth-sessions/auth-sessions.service.js";
 
 /**
  * Authentication middleware that verifies JWT token from Authorization header
@@ -23,10 +23,14 @@ export async function authenticate(req, res, next) {
   }
 
   try {
-    const { user, error, statusCode } = await resolveUserFromToken(token);
+    const session = await authenticateRequestToken(token);
+    if (!session) {
+      return next(new ApiError(401, "Your session has expired or was signed out. Please sign in again."));
+    }
+    const user = await User.findById(session.userId).select("-password").lean();
 
-    if (error || !user) {
-      return next(new ApiError(statusCode || 401, error || "Authentication failed"));
+    if (!user) {
+      return next(new ApiError(401, "Authentication failed"));
     }
 
     const now = new Date();

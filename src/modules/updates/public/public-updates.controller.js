@@ -14,6 +14,7 @@ export const getUpdates = asyncHandler(async (req, res) => {
     page,
     size,
     keyword: keyword ?? q ?? search ?? "",
+    userId: req.user?._id || null,
   });
 
   return ApiResponse.success(res, {

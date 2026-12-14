@@ -8,8 +8,10 @@ import subjectsRoutes from "./subjects/subjects.routes.js";
 import filesRoutes from "./files/files.routes.js";
 import treeRoutes from "../tree/tree.routes.js";
 import searchRoutes from "./search/search.routes.js";
+import { authenticate } from "../../../common/middleware/authenticate.js";
 
 const router = Router();
+router.use(authenticate);
 
 // /api/sm/v1/universities
 router.use("/universities", universitiesRoutes);

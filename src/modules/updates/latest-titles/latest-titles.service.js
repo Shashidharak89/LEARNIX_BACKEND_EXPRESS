@@ -9,19 +9,16 @@ export class LatestTitlesService {
   /**
    * Fetch the last 3 public update titles, cached in Redis for 30 minutes.
    */
-  static async getLatest3Titles() {
-    // 1. Try to fetch from Redis cache
-    const cachedData = await CacheService.get(CACHE_KEY);
-    if (cachedData) {
-      return {
-        ...cachedData,
-        source: "cache",
-      };
+  static async getLatest3Titles(userId = null) {
+    // Public cache is shared. User scoped titles are queried separately.
+    if (!userId) {
+      const cachedData = await CacheService.get(CACHE_KEY);
+      if (cachedData) return { ...cachedData, source: "cache" };
     }
 
     // 2. Fetch from MongoDB if cache miss
     const latestUpdates = await Update.find(
-      {
+      userId ? { userId } : {
         $or: [{ visibility: "public" }, { visibility: { $exists: false } }],
       },
       { title: 1, createdAt: 1 }
@@ -41,7 +38,7 @@ export class LatestTitlesService {
     };
 
     // 3. Store in Redis cache for 30 minutes (1800s)
-    await CacheService.set(CACHE_KEY, result, CACHE_TTL_SECONDS);
+    if (!userId) await CacheService.set(CACHE_KEY, result, CACHE_TTL_SECONDS);
 
     return {
       ...result,

@@ -21,7 +21,7 @@ export class PublicUpdatesService {
   /**
    * Fetch public updates with pagination, sorting (latest first), and optional keyword search.
    */
-  static async getUpdates({ page = 1, size = 10, keyword = "" }) {
+  static async getUpdates({ page = 1, size = 10, keyword = "", userId = null }) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(size, 10) || 10));
     const skip = (pageNum - 1) * limit;
@@ -31,7 +31,7 @@ export class PublicUpdatesService {
       $or: [{ visibility: "public" }, { visibility: { $exists: false } }],
     };
 
-    let filter = visibilityCondition;
+    let filter = userId ? { userId } : visibilityCondition;
 
     const trimmedKeyword = cleanKeyword(keyword);
     if (trimmedKeyword) {
@@ -54,9 +54,7 @@ export class PublicUpdatesService {
         searchConditions.push({ userId: { $in: matchedUserIds } });
       }
 
-      filter = {
-        $and: [visibilityCondition, { $or: searchConditions }],
-      };
+      filter = { $and: [filter, { $or: searchConditions }] };
     }
 
     const [total, updates] = await Promise.all([
