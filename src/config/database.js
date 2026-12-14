@@ -1,32 +1,32 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
-let isConnected = false;
+let connectionPromise = null;
 
 export async function connectDB() {
-  if (isConnected) return mongoose.connection;
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (connectionPromise) return connectionPromise;
 
   const mongoUri = env.MONGO_URI;
 
   if (!mongoUri) {
-    console.warn(
-      "connectDB: No MongoDB URI found in environment (checked MONGO_URI and MONGODB_URI)."
-    );
-    return null;
+    throw new Error("MongoDB is not configured: set MONGO_URI (or MONGODB_URI) for the Express server.");
   }
 
-  try {
-    const conn = await mongoose.connect(mongoUri);
-    isConnected = true;
-    console.log(`[Database] MongoDB connected: ${conn.connection.host}`);
-    return conn;
-  } catch (error) {
-    console.error("[Database] MongoDB connection error:", error);
-    throw error;
-  }
+  connectionPromise = mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 })
+    .then((conn) => {
+      console.log(`[Database] MongoDB connected: ${conn.connection.host}`);
+      return conn.connection;
+    })
+    .catch((error) => {
+      console.error("[Database] MongoDB connection error:", error.message);
+      throw error;
+    })
+    .finally(() => { connectionPromise = null; });
+
+  return connectionPromise;
 }
 
 mongoose.connection.on("disconnected", () => {
-  isConnected = false;
   console.warn("[Database] MongoDB disconnected");
 });

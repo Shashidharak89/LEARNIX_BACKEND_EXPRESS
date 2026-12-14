@@ -1,7 +1,8 @@
 import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 
-// Load environment variables from .env
-dotenv.config();
+// Resolve .env from this backend project, independent of the process cwd.
+dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || "development",

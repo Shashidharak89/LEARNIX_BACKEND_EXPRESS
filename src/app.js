@@ -12,6 +12,8 @@ import { errorHandler } from "./common/middleware/errorHandler.js";
 import { ApiError } from "./common/utils/apiError.js";
 import authSessionRoutes from "./modules/auth-sessions/auth-sessions.routes.js";
 import { authenticate } from "./common/middleware/authenticate.js";
+import mongoose from "mongoose";
+import { connectDB } from "./config/database.js";
 
 const app = express();
 
@@ -24,14 +26,17 @@ app.use(
   })
 );
 
-app.use("/api/library", libraryRoutes);
-app.use("/api/auth/sessions", authSessionRoutes);
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 
 // Health Check
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "OK", timestamp: new Date().toISOString() });
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    status: connected ? "OK" : "DEGRADED",
+    database: connected ? "connected" : "disconnected",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // WebSocket endpoints HTTP informational status
@@ -42,6 +47,21 @@ app.get(["/ws/updates/upload", "/ws/updates", "/api/updates/ws"], (req, res) => 
     timestamp: new Date().toISOString(),
   });
 });
+
+// Ensure MongoDB is connected even if this app is mounted without server.js.
+// This prevents APIs from hanging on Mongoose's buffered operations.
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("[Database] API request rejected because MongoDB is unavailable:", error.message);
+    next(new ApiError(503, "Learnix data is temporarily unavailable. Check the Express server MongoDB configuration."));
+  }
+});
+
+app.use("/api/library", libraryRoutes);
+app.use("/api/auth/sessions", authSessionRoutes);
 
 // Feature Routes
 // Mount both /api/updates and /api/update to handle /api/updates/getupdates and /api/update/getupdate/:id
