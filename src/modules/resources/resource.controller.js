@@ -14,7 +14,13 @@ export const getResources = asyncHandler(async (req, res) => {
     size,
     keyword: keyword ?? q ?? search ?? "",
   });
-  if (!req.user) result.resources = result.resources.map(resource => ({ ...resource, images: [], downloadlink: "" }));
+  if (!req.user) result.resources = result.resources.map(resource => ({
+    ...resource,
+    // Let guests browse two preview pages; the full images remain on the
+    // authenticated detail endpoint. ResourceService also returns totalImages.
+    images: (resource.images || []).slice(0, 2),
+    downloadlink: "",
+  }));
 
   return ApiResponse.success(res, {
     statusCode: 200,
