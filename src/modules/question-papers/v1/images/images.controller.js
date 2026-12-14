@@ -27,5 +27,7 @@ export const getImages = asyncHandler(async (req, res) => {
     limit,
   });
 
+  if (!req.user) result.data = result.data.map(({ imageUrls, visitLink, ...record }) => ({ ...record, pageCount: imageUrls?.length || 0 }));
+
   return res.status(200).json(result);
 });

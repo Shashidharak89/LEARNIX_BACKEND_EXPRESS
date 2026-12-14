@@ -7,6 +7,7 @@ import { SMFilesService } from "./files.service.js";
 export const getFiles = asyncHandler(async (req, res) => {
   const { page, limit } = req.query;
   const result = await SMFilesService.getAllFiles({ page, limit });
+  if (!req.user) result.data = result.data.map(({ fileurl, ...file }) => file);
   return res.status(200).json(result);
 });
 
@@ -21,6 +22,7 @@ export const getFilesBySubject = asyncHandler(async (req, res) => {
     limit,
     type,
   });
+  if (!req.user) result.data = result.data.map(({ fileurl, ...file }) => file);
   return res.status(200).json(result);
 });
 
@@ -35,6 +37,7 @@ export const getExternalFilesBySubject = asyncHandler(async (req, res) => {
     limit,
     type: "external",
   });
+  if (!req.user) result.data = result.data.map(({ fileurl, ...file }) => file);
   return res.status(200).json(result);
 });
 

@@ -54,10 +54,10 @@ app.use("/api/work", resourceRoutes);
 
 // Study Materials routes: /api/study-materials, /api/sm/tree, /api/sm/v1/*
 app.use("/api/study-materials", legacyStudyMaterialsRoutes);
-app.use("/api/sm", authenticate, smRoutes);
+app.use("/api/sm", smRoutes);
 
 // Question Papers routes: /api/qp/v1/*, /api/qp/download-pdf
-app.use("/api/qp", authenticate, qpRoutes);
+app.use("/api/qp", qpRoutes);
 
 // Shared PDF generation endpoint for QP and Works
 app.post("/api/work/download-pdf", authenticate, downloadPdf);

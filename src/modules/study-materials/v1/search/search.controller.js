@@ -7,6 +7,7 @@ import { SMSearchService } from "./search.service.js";
 export const searchAll = asyncHandler(async (req, res) => {
   const { q, page, limit } = req.query;
   const result = await SMSearchService.searchAll({ q, page, limit });
+  if (!req.user && result?.data) result.data = result.data.map(({ fileurl, ...item }) => item);
   return res.status(200).json(result);
 });
 

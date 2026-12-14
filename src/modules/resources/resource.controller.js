@@ -14,6 +14,7 @@ export const getResources = asyncHandler(async (req, res) => {
     size,
     keyword: keyword ?? q ?? search ?? "",
   });
+  if (!req.user) result.resources = result.resources.map(resource => ({ ...resource, images: [], downloadlink: "" }));
 
   return ApiResponse.success(res, {
     statusCode: 200,
@@ -29,6 +30,9 @@ export const getResources = asyncHandler(async (req, res) => {
  */
 export const getResourceById = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  if (!req.user) {
+    return res.status(200).json({ success: true, message: "Sign in to view this resource", requiresAuthentication: true, data: null });
+  }
 
   const resource = await ResourceService.getResourceById(id);
 

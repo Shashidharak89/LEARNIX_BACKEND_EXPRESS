@@ -59,13 +59,13 @@ router.delete("/delete/:id", authenticate, deleteUpdateById);
 router.delete("/deleteupdate/:id", authenticate, deleteUpdateById);
 
 // Redis-cached latest titles endpoint: /api/updates/latest-titles
-router.get("/latest-titles", authenticate);
-router.get("/getlatesttitles", authenticate);
+router.get("/latest-titles", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
+router.get("/getlatesttitles", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
 router.use("/", latestTitlesRoutes);
 
 // Public updates endpoints: /api/updates/getupdates, /api/updates/getupdate/:id
-router.get("/getupdates", authenticate);
-router.get("/getupdate/:id", authenticate);
+router.get("/getupdates", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
+router.get("/getupdate/:id", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next());
 router.use("/", publicUpdatesRoutes);
 
 export default router;

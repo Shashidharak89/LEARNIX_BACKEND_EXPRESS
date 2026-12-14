@@ -30,8 +30,9 @@ export const getUpdates = asyncHandler(async (req, res) => {
  * GET /api/update/getupdate/:id, GET /api/updates/getupdate/:id
  */
 export const getUpdateById = asyncHandler(async (req, res) => {
+  if (!req.user) return res.status(401).json({ success: false, requiresAuthentication: true, message: "Sign in to view this update." });
   const { id } = req.params;
-  const token = extractTokenFromHeader(req);
+  const token = req.token || extractTokenFromHeader(req);
 
   const update = await PublicUpdatesService.getUpdateById(id, token);
 

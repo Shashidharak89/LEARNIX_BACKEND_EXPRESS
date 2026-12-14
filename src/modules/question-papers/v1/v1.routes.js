@@ -10,7 +10,6 @@ import { getSubjects } from "./subjects/subjects.controller.js";
 import { authenticate } from "../../../common/middleware/authenticate.js";
 
 const router = Router();
-router.use(authenticate);
 
 // /api/qp/v1/subjects?page=1&size=20&keyword="" (Handles both initial load and search)
 router.use("/subjects", subjectsRoutes);
@@ -34,6 +33,6 @@ router.use("/semesters", semestersRoutes);
 router.use("/compiled", compiledRoutes);
 
 // /api/qp/v1/images
-router.use("/images", imagesRoutes);
+router.use("/images", (req, res, next) => req.headers.authorization?.trim() ? authenticate(req, res, next) : next(), imagesRoutes);
 
 export default router;

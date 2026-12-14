@@ -27,11 +27,12 @@ export class PublicUpdatesService {
     const skip = (pageNum - 1) * limit;
 
     // Public visibility conditions
-    const visibilityCondition = {
-      $or: [{ visibility: "public" }, { visibility: { $exists: false } }],
-    };
-
-    let filter = userId ? { userId } : visibilityCondition;
+    const visibilityConditions = [
+      { visibility: { $in: ["public", "unlisted"] } },
+      { visibility: { $exists: false } },
+    ];
+    if (userId) visibilityConditions.push({ visibility: "private", userId });
+    let filter = { $or: visibilityConditions };
 
     const trimmedKeyword = cleanKeyword(keyword);
     if (trimmedKeyword) {
@@ -83,9 +84,9 @@ export class PublicUpdatesService {
         _id: u._id,
         views: views.get(String(u._id)) ?? 0,
         title: u.title,
-        content: u.content,
+        content: u.content || "",
         links: u.links || [],
-        files: u.files || [],
+        files: userId ? (u.files || []) : (u.files || []).map(file => ({ name: file.name || "Attachment", type: file.type || "file" })),
         userId: u.userId,
         visibility: u.visibility || "public",
         createdAt: u.createdAt,
@@ -124,25 +125,16 @@ export class PublicUpdatesService {
       throw new ApiError(404, "Update not found");
     }
 
-    const isPublicOrUnlisted =
-      update.visibility === "public" ||
-      update.visibility === "unlisted" ||
-      !update.visibility;
+    let user = null;
+    if (token) {
+      const resolved = await getUserFromToken(token);
+      if (!resolved.error) user = resolved.user;
+    }
+    if (update.visibility === "private" && !user) throw new ApiError(401, "Sign in to view this update.");
 
-    if (!isPublicOrUnlisted) {
+    if (update.visibility === "private" && String(user._id) !== String(update.userId)) {
       // It is private: user must be authenticated and must be the uploader
-      if (!token) {
-        throw new ApiError(401, "This update is private. Authentication is required.");
-      }
-
-      const { user, error } = await getUserFromToken(token);
-      if (error || !user || !user._id) {
-        throw new ApiError(401, "Invalid or expired token for viewing private update.");
-      }
-
-      if (user._id.toString() !== update.userId?.toString()) {
-        throw new ApiError(403, "Access denied. Only the author can view this private update.");
-      }
+      throw new ApiError(403, "Access denied. Only the author can view this private update.");
     }
 
     let author = null;
@@ -166,9 +158,9 @@ export class PublicUpdatesService {
       views: interaction.views,
       _id: update._id,
       title: update.title,
-      content: update.content,
+      content: update.content || "",
       links: update.links || [],
-      files: update.files || [],
+      files: user ? (update.files || []) : (update.files || []).map(file => ({ name: file.name || "Attachment", type: file.type || "file" })),
       userId: update.userId,
       visibility: update.visibility || "public",
       createdAt: update.createdAt,
