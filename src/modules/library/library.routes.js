@@ -16,7 +16,13 @@ router.use(authenticate, express.json({ limit: "200kb" }));
 router.use((req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
 const uid = req => String(req.user._id);
 router.get("/learn-later", asyncHandler(async (req, res) => {
-  res.json(await getLearnLaterItems(uid(req), { type: req.query.type, search: req.query.q, sort: req.query.sort }));
+  res.json(await getLearnLaterItems(uid(req), {
+    type: req.query.type,
+    search: req.query.q,
+    sort: req.query.sort,
+    page: req.query.page,
+    limit: req.query.limit,
+  }));
 }));
 router.post("/learn-later", asyncHandler(async (req, res) => {
   const {type, targetId, title, url} = req.body;

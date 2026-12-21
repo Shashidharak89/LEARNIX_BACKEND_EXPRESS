@@ -121,7 +121,7 @@ export async function toggleLearnLater(userId, payload) {
 /**
  * Fetch all Learn Later items for a user with search and type filter
  */
-export async function getLearnLaterItems(userId, { type, search, sort = "newest", limit } = {}) {
+export async function getLearnLaterItems(userId, { type, search, sort = "newest", limit, page } = {}) {
   if (!userId) return { items: [], total: 0, counts: {} };
 
   const allItems = [];
@@ -183,14 +183,20 @@ export async function getLearnLaterItems(userId, { type, search, sort = "newest"
   }
 
   let result = filtered;
-  if (limit && Number(limit) > 0) {
-    result = result.slice(0, Number(limit));
+  let pageInfo = {};
+  if ((limit && Number(limit) > 0) || (page && Number(page) > 0)) {
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
+    const pages = Math.max(1, Math.ceil(filtered.length / safeLimit));
+    const currentPage = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+    result = filtered.slice((currentPage - 1) * safeLimit, currentPage * safeLimit);
+    pageInfo = { page: currentPage, pages, limit: safeLimit };
   }
 
   return {
     items: result,
     total: filtered.length,
     counts,
+    ...pageInfo,
   };
 }
 

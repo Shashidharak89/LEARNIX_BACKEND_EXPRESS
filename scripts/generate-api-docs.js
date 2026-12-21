@@ -128,6 +128,13 @@ for (const detail of authDetails) {
   children.push(p(`Error responses: ${detail.errors}`), p(""));
 }
 
+children.push(p("Library pagination", { heading: HeadingLevel.HEADING_1 }));
+children.push(p("GET /api/library/learn-later supports optional page and limit query parameters for paged mobile loading. Requests without these parameters retain the existing full-list response."));
+children.push(p("Request example", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("GET /api/library/learn-later?q=network&type=resource&page=2&limit=20"));
+children.push(p("Response example", { heading: HeadingLevel.HEADING_2 }));
+children.push(code(JSON.stringify({ items: [{ itemId: "resource#<id>", type: "resource", targetId: "<id>", title: "Networking" }], total: 37, page: 2, pages: 2, limit: 20, counts: { all: 37, resource: 12, update: 10, "study-material": 8, "question-paper": 7 } }, null, 2)));
+
 children.push(p("Endpoint inventory", { heading: HeadingLevel.HEADING_1 }));
 children.push(p("The following inventory is extracted from route declarations each time this document is generated. Request and response schemas for non-auth feature routes are defined by their corresponding controllers and services in the source file column."));
 const rows = [new TableRow({ children: ["Method", "Endpoint", "Source"].map(cell) })];
