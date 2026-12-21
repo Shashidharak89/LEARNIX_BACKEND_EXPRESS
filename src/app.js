@@ -11,6 +11,7 @@ import { downloadPdf } from "./modules/question-papers/pdf/pdf.controller.js";
 import { errorHandler } from "./common/middleware/errorHandler.js";
 import { ApiError } from "./common/utils/apiError.js";
 import authSessionRoutes from "./modules/auth-sessions/auth-sessions.routes.js";
+import googleAuthRoutes from "./modules/auth/google-auth.routes.js";
 import { authenticate } from "./common/middleware/authenticate.js";
 import mongoose from "mongoose";
 import { connectDB } from "./config/database.js";
@@ -62,6 +63,7 @@ app.use(async (req, res, next) => {
 
 app.use("/api/library", libraryRoutes);
 app.use("/api/auth/sessions", authSessionRoutes);
+app.use("/api/auth", googleAuthRoutes);
 
 // Feature Routes
 // Mount both /api/updates and /api/update to handle /api/updates/getupdates and /api/update/getupdate/:id
