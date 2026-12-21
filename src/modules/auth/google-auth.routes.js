@@ -14,8 +14,14 @@ async function verifyGoogleCredential(credential) {
   const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
   if (!response.ok) throw Object.assign(new Error("Google credential is invalid or expired."), { status: 401 });
   const payload = await response.json();
-  const clientId = process.env.CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-  if (!clientId || payload.aud !== clientId) throw Object.assign(new Error("Google credential audience is not authorized."), { status: 401 });
+  const allowedAudiences = [
+    process.env.CLIENT_ID,
+    process.env.GOOGLE_CLIENT_ID,
+    ...(process.env.GOOGLE_ALLOWED_CLIENT_IDS || "").split(","),
+  ].map(value => String(value || "").trim()).filter(Boolean);
+  if (!allowedAudiences.includes(payload.aud)) {
+    throw Object.assign(new Error("Google credential was issued for an OAuth client not allowed by this server."), { status: 401 });
+  }
   if (payload.email_verified !== "true" || !payload.email) throw Object.assign(new Error("A verified Google email is required."), { status: 401 });
   return payload;
 }
