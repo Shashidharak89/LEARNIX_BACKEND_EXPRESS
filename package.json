@@ -5,7 +5,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
+    "docs:api": "node scripts/generate-api-docs.js",
+    "prestart": "npm run docs:api",
     "start": "node server.js",
+    "predev": "npm run docs:api",
     "dev": "node --watch server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -15,14 +18,17 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/lib-dynamodb": "^3.1189.0",
+    "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
+    "docx": "^9.18.0",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.10.3",
     "multer": "^2.4.0",
+    "nodemailer": "^10.6.8",
     "pdf-lib": "^1.17.1",
     "ws": "^8.22.0"
   }
