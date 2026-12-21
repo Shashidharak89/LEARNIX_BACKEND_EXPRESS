@@ -9,10 +9,10 @@ import redis from "../../config/redis.js";
 import { sendRecord } from "./notifications.service.js";
 
 const router = express.Router();
-router.use(authenticate, express.json({ limit: "16kb" }), (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
 const isAdmin = user => ["admin", "superadmin"].includes(String(user?.role || "").toLowerCase());
 const adminOnly = (req, res, next) => isAdmin(req.user) ? next() : res.status(403).json({ success: false, error: "Administrator access required." });
 const uid = req => String(req.user._id);
+const noStore = (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); };
 const destinationValid = value => !value || (/^https:\/\/(www\.learnixweb\.duckdns\.org|learnix\.dev|www\.learnix\.dev)\/(updates\/[^\s?#]+|resources\/[^\s?#]+|works\/[^\s?#]+|qp\/[^\s?#]+|materials(?:\/share)?)(?:\?[^\s#]*)?$/.test(value));
 const imageValid = value => !value || (/^https:\/\//i.test(value) && value.length <= 2048);
 function validatePayload(body, { scheduled = false } = {}) {
@@ -33,6 +33,7 @@ function validatePayload(body, { scheduled = false } = {}) {
   return { title, message, imageUrl, destination, audience, targetUserId: audience === "user" ? body.targetUserId : null, scheduledAt };
 }
 
+router.use("/notifications", authenticate, express.json({ limit: "16kb" }), noStore);
 router.post("/notifications/register-token", async (req, res, next) => {
   try {
     const token = String(req.body?.token || "").trim();
@@ -66,7 +67,7 @@ router.delete("/notifications/remove-token", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.use("/admin", adminOnly);
+router.use("/admin", authenticate, express.json({ limit: "16kb" }), noStore, adminOnly);
 const recentRequests = new Map();
 async function rateLimitAdmin(req, res, next) {
   const id = uid(req), now = Date.now();
