@@ -93,6 +93,20 @@ const authDetails = [
     success: { success: true, isNewUser: false, token: "<access-token>", refreshToken: "<refresh-token>", sessionId: "<uuid>", deviceId: "<device-id>", user: { _id: "<user-id>", name: "Student", usn: "USN123", email: "student@example.com", role: "user", plan: "basic" } },
     errors: "400 missing or invalid data; 401 rejected Google credential/audience; 404 account requires USN; 409 USN already used.",
   },
+  {
+    title: "POST /api/auth/refresh — Rotate native session tokens",
+    purpose: "Rotates the 15-minute access token and one-time refresh token for an active native session. The session remains active for up to 30 days and is one of at most five active devices per user.",
+    request: { refreshToken: "<current-refresh-token>" },
+    success: { token: "<new-access-token>", accessToken: "<new-access-token>", refreshToken: "<new-refresh-token>", sessionId: "<uuid>", deviceId: "<device-id>", expiresIn: 900 },
+    errors: "401 refresh token expired, reused, or session revoked; 500 server failure.",
+  },
+  {
+    title: "POST /api/auth/logout — Revoke current native session",
+    purpose: "Revokes only the current device session. Send its access token in Authorization and its refresh token in the request body as a fallback if the access token has expired. Logging into a sixth device revokes the oldest active device session (FIFO).",
+    request: { refreshToken: "<current-refresh-token>" },
+    success: { success: true, revoked: true },
+    errors: "200 success is returned even if the session was already invalid; 500 server failure.",
+  },
 ];
 
 const children = [

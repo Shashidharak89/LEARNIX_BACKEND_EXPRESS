@@ -8,10 +8,10 @@ import Verification from "../../models/user/Verification.js";
 import UserLoginInfo from "../../models/user/UserLoginInfo.js";
 import redis from "../../config/redis.js";
 import { getJwtSecret } from "../../common/utils/auth.helper.js";
+import { authenticateRequestToken, createNativeSession, refreshNativeSession, revokeNativeSession, revokeNativeSessionByRefreshToken } from "../auth-sessions/auth-sessions.service.js";
 
 const router = Router();
 const sessionKey = id => `auth:session:${id}`;
-const tokenHash = value => crypto.createHash("sha256").update(value).digest("hex");
 const emailAddress = value => String(value || "").trim().toLowerCase();
 
 function publicUser(user) {
@@ -20,24 +20,6 @@ function publicUser(user) {
     profileimg: user.profileimg, role: user.role || "user", plan: user.plan || "basic",
     balance: user.balance || 0, createdAt: user.createdAt,
   };
-}
-
-async function createNativeSession(user, req) {
-  const now = new Date();
-  const sessionId = crypto.randomUUID();
-  const deviceId = String(req.body?.deviceId || req.headers["x-device-id"] || crypto.randomUUID()).slice(0, 128);
-  const token = jwt.sign({ userId: String(user._id), sessionId, typ: "access" }, getJwtSecret(), { expiresIn: "15m" });
-  const refreshToken = crypto.randomBytes(48).toString("base64url");
-  const expiresAt = new Date(now.getTime() + 30 * 86400000);
-  await UserLoginInfo.create({
-    userId: user._id, sessionId, accessTokenHash: tokenHash(token), refreshTokenHash: tokenHash(refreshToken), deviceId,
-    clientType: "native", deviceType: req.headers["x-device-type"] || "android",
-    browser: req.headers["x-device-browser"] || "Learnix Android App", os: req.headers["x-device-os"] || "android",
-    ipAddress: req.ip || "unknown", loginAt: now, tokenGeneratedAt: now, expiresAt, lastActiveAt: now, status: "active",
-  });
-  try { await redis?.set(sessionKey(sessionId), JSON.stringify({ userId: String(user._id), status: "active" }), "EX", 30 * 86400); }
-  catch { /* MongoDB session state remains authoritative if Redis is unavailable. */ }
-  return { token, refreshToken, sessionId, deviceId, expiresIn: 900 };
 }
 
 async function sendCode(email, otp) {
@@ -143,6 +125,24 @@ router.post("/otp/complete", async (req, res, next) => {
     await user.save();
     const session = await createNativeSession(user, req);
     return res.json({ success: true, action, message: action === "reset-password" ? "Password reset successfully and you are signed in." : "Logged in successfully.", ...session, user: publicUser(user) });
+  } catch (error) { return next(error); }
+});
+
+router.post("/refresh", async (req, res, next) => {
+  try {
+    const session = await refreshNativeSession(req.body?.refreshToken);
+    if (!session) return res.status(401).json({ error: "Session revoked or refresh token expired.", code: "SESSION_INVALID" });
+    return res.json({ ...session, accessToken: session.token });
+  } catch (error) { return next(error); }
+});
+
+router.post("/logout", async (req, res, next) => {
+  try {
+    const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    const payload = await authenticateRequestToken(bearer);
+    let revoked = payload ? await revokeNativeSession(payload.sessionId, payload.userId) : false;
+    if (!revoked) revoked = await revokeNativeSessionByRefreshToken(req.body?.refreshToken);
+    return res.json({ success: true, revoked });
   } catch (error) { return next(error); }
 });
 

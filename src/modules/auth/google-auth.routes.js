@@ -1,14 +1,9 @@
 import { Router } from "express";
 import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
 import User from "../../models/user/User.js";
-import UserLoginInfo from "../../models/user/UserLoginInfo.js";
-import redis from "../../config/redis.js";
-import { getJwtSecret } from "../../common/utils/auth.helper.js";
+import { createNativeSession } from "../auth-sessions/auth-sessions.service.js";
 
 const router = Router();
-const sessionKey = id => `auth:session:${id}`;
-const hash = value => crypto.createHash("sha256").update(value).digest("hex");
 
 async function verifyGoogleCredential(credential) {
   const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
@@ -24,24 +19,6 @@ async function verifyGoogleCredential(credential) {
   }
   if (payload.email_verified !== "true" || !payload.email) throw Object.assign(new Error("A verified Google email is required."), { status: 401 });
   return payload;
-}
-
-async function createNativeSession(user, req, activityType) {
-  const now = new Date();
-  const sessionId = crypto.randomUUID();
-  const deviceId = String(req.body.deviceId || req.headers["x-device-id"] || crypto.randomUUID()).slice(0, 128);
-  const token = jwt.sign({ userId: String(user._id), sessionId, typ: "access" }, getJwtSecret(), { expiresIn: "15m" });
-  const refreshToken = crypto.randomBytes(48).toString("base64url");
-  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const tokenHash = hash(token);
-  await UserLoginInfo.create({
-    userId: user._id, sessionId, accessTokenHash: tokenHash, refreshTokenHash: hash(refreshToken), deviceId,
-    clientType: "native", deviceType: req.headers["x-device-type"] || "android",
-    browser: "unknown", os: req.headers["x-device-os"] || "android", ipAddress: req.ip || "unknown",
-    loginAt: now, tokenGeneratedAt: now, expiresAt, lastActiveAt: now, status: "active",
-  });
-  await redis?.set(sessionKey(sessionId), JSON.stringify({ userId: String(user._id), status: "active" }), "EX", 30 * 24 * 60 * 60).catch(() => {});
-  return { token, refreshToken, sessionId, deviceId, expiresIn: 900, message: activityType === "signup" ? "Account created and logged in securely." : "Logged in successfully with Google." };
 }
 
 router.post("/app-google", async (req, res, next) => {
@@ -77,9 +54,11 @@ router.post("/app-google", async (req, res, next) => {
     user.plan ||= "basic";
     user.lastLoginAt = new Date();
     await user.save();
-    const session = await createNativeSession(user, req, isNewUser ? "signup" : "login");
+    const session = await createNativeSession(user, req);
     return res.status(isNewUser ? 201 : 200).json({
-      success: true, isNewUser, ...session,
+      success: true, isNewUser,
+      message: isNewUser ? "Account created and logged in securely." : "Logged in successfully with Google.",
+      ...session,
       user: {
         _id: String(user._id), name: user.name, usn: user.usn, email: user.email,
         profileimg: user.profileimg, role: user.role, plan: user.plan,
