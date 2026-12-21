@@ -1,4 +1,5 @@
 import libraryRoutes from "./modules/library/library.routes.js";
+import notificationRoutes from "./modules/notifications/notifications.routes.js";
 import express from "express";
 import cors from "cors";
 import updateRoutes from "./modules/updates/update.routes.js";
@@ -63,6 +64,7 @@ app.use(async (req, res, next) => {
 });
 
 app.use("/api/library", libraryRoutes);
+app.use("/api", notificationRoutes);
 app.use("/api/auth/sessions", authSessionRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", googleAuthRoutes);

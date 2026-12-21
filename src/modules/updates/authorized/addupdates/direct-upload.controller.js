@@ -1,6 +1,7 @@
 import { asyncHandler } from "../../../../common/utils/asyncHandler.js";
 import { ApiResponse } from "../../../../common/utils/apiResponse.js";
 import { DirectUploadService } from "./direct-upload.service.js";
+import { notifyAfterPublish } from "../../../notifications/notifications.service.js";
 
 /**
  * Controller to create an update directly with multiple files attached.
@@ -14,6 +15,7 @@ import { DirectUploadService } from "./direct-upload.service.js";
 export const createUpdateDirect = asyncHandler(async (req, res) => {
   const userId = req.user?._id || req.user?.id;
   const { title, content, links, visibility } = req.body;
+  const notifyUsers = [true, "true", "1"].includes(req.body?.notifyUsers) && ["admin", "superadmin"].includes(String(req.user?.role || "").toLowerCase());
   const uploadedFiles = req.uploadedFiles || [];
 
   const createdUpdate = await DirectUploadService.createUpdateDirect({
@@ -24,6 +26,16 @@ export const createUpdateDirect = asyncHandler(async (req, res) => {
     visibility,
     uploadedFiles,
   });
+
+  if (notifyUsers) {
+    notifyAfterPublish({
+      title: createdUpdate.title,
+      message: createdUpdate.content,
+      destination: `https://www.learnixweb.duckdns.org/updates/${createdUpdate._id}`,
+      createdBy: req.user._id,
+      idempotencyKey: `auto:update:${createdUpdate._id}`,
+    }).catch(error => console.error("[Notifications] Automatic update announcement failed:", error.message));
+  }
 
   return ApiResponse.success(res, {
     statusCode: 201,

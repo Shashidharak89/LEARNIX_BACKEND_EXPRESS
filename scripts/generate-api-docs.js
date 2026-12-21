@@ -22,6 +22,7 @@ const mountFor = relative => {
   if (relative.startsWith("modules/auth/")) return "/api/auth";
   if (relative.startsWith("modules/auth-sessions/")) return "/api/auth/sessions";
   if (relative.startsWith("modules/library/")) return "/api/library";
+  if (relative.startsWith("modules/notifications/")) return "/api";
   if (relative.startsWith("modules/resources/")) return "/api/resources";
   if (relative.startsWith("modules/study-materials/legacy/")) return "/api/study-materials";
   if (relative.startsWith("modules/study-materials/tree/")) return "/api/sm/tree";
@@ -158,6 +159,17 @@ children.push(code(JSON.stringify({
   children: [],
 }, null, 2)));
 children.push(p("Errors: 400 missing or invalid IDs; 404 shared item not found; 500 unexpected server failure."));
+
+children.push(p("Push Notifications", { heading: HeadingLevel.HEADING_1 }));
+children.push(p("All notification endpoints use the authenticated Learnix Bearer token. Send, test, schedule, cancel and history require the admin or superadmin role. Notification requests disable shared caching. FCM acceptance is not confirmed device delivery."));
+children.push(p("Register this signed-in Android device", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("POST /api/notifications/register-token\n{ \"token\": \"<FCM device token>\", \"deviceId\": \"<Learnix device id>\", \"topicOptIn\": true }\n200 { \"success\": true, \"registered\": true, \"topicOptIn\": true }"));
+children.push(p("Send a broadcast or user-targeted notification", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("POST /api/admin/notifications/send\n{ \"title\": \"Exam update\", \"message\": \"New materials are available.\", \"imageUrl\": \"\", \"destination\": \"https://www.learnixweb.duckdns.org/materials\", \"audience\": \"all\", \"idempotencyKey\": \"<unique request id>\" }\n200 { \"success\": true, \"item\": { \"status\": \"sent\", \"successCount\": 1, \"failureCount\": 0 }, \"delivery\": \"FCM accepted; device delivery is not confirmed.\" }"));
+children.push(p("Test, schedule, history and cancellation", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("POST /api/admin/notifications/test  { \"title\": \"Test\", \"message\": \"Check this device\" }\nPOST /api/admin/notifications/schedule  { \"title\": \"Exam update\", \"message\": \"New materials are available.\", \"audience\": \"all\", \"scheduledAt\": \"2030-01-01T09:00:00.000Z\" }\nGET /api/admin/notifications/history?page=1&limit=20&search=exam\nDELETE /api/admin/notifications/schedule/<notification-id>"));
+children.push(p("The backend uses MongoDB for durable schedule and history records. The scheduler atomically claims pending jobs so only one backend process sends each scheduled record. Set FIREBASE_PROJECT_ID to the Android google-services.json project and provide Application Default Credentials for that project."));
+children.push(p("For update publishing, an admin may add the multipart field notifyUsers=true to POST /api/updates/upload. The server sends one idempotent public broadcast only after the update is saved. Updates and ordinary edits do not notify automatically unless this field is explicitly enabled by an administrator."));
 
 children.push(p("Endpoint inventory", { heading: HeadingLevel.HEADING_1 }));
 children.push(p("The following inventory is extracted from route declarations each time this document is generated. Request and response schemas for non-auth feature routes are defined by their corresponding controllers and services in the source file column."));

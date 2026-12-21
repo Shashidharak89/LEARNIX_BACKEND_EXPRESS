@@ -5,6 +5,7 @@ import { env } from "./src/config/env.js";
 // Regenerate the API reference from route source whenever the server boots.
 import "./scripts/generate-api-docs.js";
 import { initUpdatesWebSocket } from "./src/modules/updates/authorized/addupdates/index.js";
+import { startNotificationScheduler } from "./src/modules/notifications/notifications.service.js";
 
 const PORT = env.PORT || 5000;
 
@@ -12,6 +13,7 @@ async function startServer() {
   try {
     // Connect to MongoDB
     await connectDB();
+    startNotificationScheduler();
 
     // Create Node HTTP server wrapping Express app
     const server = http.createServer(app);
