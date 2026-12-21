@@ -135,6 +135,30 @@ children.push(code("GET /api/library/learn-later?q=network&type=resource&page=2&
 children.push(p("Response example", { heading: HeadingLevel.HEADING_2 }));
 children.push(code(JSON.stringify({ items: [{ itemId: "resource#<id>", type: "resource", targetId: "<id>", title: "Networking" }], total: 37, page: 2, pages: 2, limit: 20, counts: { all: 37, resource: 12, update: 10, "study-material": 8, "question-paper": 7 } }, null, 2)));
 
+children.push(p("Shared study materials", { heading: HeadingLevel.HEADING_1 }));
+children.push(p("GET /api/sm/v1/share resolves a public study-material file or directory ID, returns the item with its complete ancestor breadcrumb, and includes the immediate children for directory items. The Android app uses this response to render its native shared-material page.", { spacing: { after: 120 } }));
+children.push(p("Query parameters", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("file=<SMFiles id>  OR  university=<id>&college=<id>&course=<id>&semester=<id>&batch=<id>&subject=<id>"));
+children.push(p("File ID takes precedence. For a folder link, the most specific supplied folder ID is resolved. Authentication is optional; shared file URLs are included so recipients can open public shared materials."));
+children.push(p("Request example", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("GET /api/sm/v1/share?file=66b123456789012345678901"));
+children.push(p("Success response example", { heading: HeadingLevel.HEADING_2 }));
+children.push(code(JSON.stringify({
+  success: true,
+  itemType: "file",
+  item: { id: "66b123456789012345678901", type: "file", name: "Computer Networks Notes.pdf", fileurl: "https://cdn.example.com/notes.pdf", sourceType: "default" },
+  ancestors: [
+    { id: "66b000000000000000000001", type: "university", name: "Nitte University" },
+    { id: "66b000000000000000000002", type: "college", name: "NMAM Institute of Technology" },
+    { id: "66b000000000000000000003", type: "course", name: "MCA" },
+    { id: "66b000000000000000000004", type: "semester", name: "Semester 1" },
+    { id: "66b000000000000000000005", type: "batch", name: "Batch 2025-2027" },
+    { id: "66b000000000000000000006", type: "subject", name: "Computer Networks" },
+  ],
+  children: [],
+}, null, 2)));
+children.push(p("Errors: 400 missing or invalid IDs; 404 shared item not found; 500 unexpected server failure."));
+
 children.push(p("Endpoint inventory", { heading: HeadingLevel.HEADING_1 }));
 children.push(p("The following inventory is extracted from route declarations each time this document is generated. Request and response schemas for non-auth feature routes are defined by their corresponding controllers and services in the source file column."));
 const rows = [new TableRow({ children: ["Method", "Endpoint", "Source"].map(cell) })];

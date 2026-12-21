@@ -8,6 +8,7 @@ import subjectsRoutes from "./subjects/subjects.routes.js";
 import filesRoutes from "./files/files.routes.js";
 import treeRoutes from "../tree/tree.routes.js";
 import searchRoutes from "./search/search.routes.js";
+import shareRoutes from "./share/share.routes.js";
 import { authenticate } from "../../../common/middleware/authenticate.js";
 
 const router = Router();
@@ -38,5 +39,8 @@ router.use("/tree", treeRoutes);
 
 // /api/sm/v1/search/*
 router.use("/search", searchRoutes);
+
+// /api/sm/v1/share — resolve a shared folder/file and its breadcrumb path
+router.use("/share", shareRoutes);
 
 export default router;
