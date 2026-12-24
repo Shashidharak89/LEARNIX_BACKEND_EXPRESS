@@ -7,6 +7,8 @@ import { QPImagesService } from "./images.service.js";
 export const getImages = asyncHandler(async (req, res) => {
   const {
     subjectId,
+    subjectName,
+    universityId,
     collegeId,
     batchId,
     examTypeId,
@@ -18,6 +20,8 @@ export const getImages = asyncHandler(async (req, res) => {
 
   const result = await QPImagesService.getImages({
     subjectId,
+    subjectName,
+    universityId,
     collegeId,
     batchId,
     examTypeId,

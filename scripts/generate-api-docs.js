@@ -160,6 +160,28 @@ children.push(code(JSON.stringify({
 }, null, 2)));
 children.push(p("Errors: 400 missing or invalid IDs; 404 shared item not found; 500 unexpected server failure."));
 
+children.push(p("Question paper viewer queries", { heading: HeadingLevel.HEADING_1 }));
+children.push(p("GET /api/qp/v1/images returns question-paper records and populated directory metadata for the native and web viewers. Filters are combined with AND semantics, so a shared compiled or filtered URL opens the exact matching pages in the app. Authentication is optional; authenticated responses include imageUrls, while public responses include pageCount without exposing image URLs."));
+children.push(p("Supported query parameters", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("subjectId=<QP subject id>\nsubjectName=<exact subject name; case insensitive>\nuniversityId=<QP university id>\ncollegeId=<QP college id>\ncourseId=<QP course id>\nsemesterId=<QP semester id>\nbatchId=<QP batch id>\nexamTypeId=<QP exam type id>\npage=1\nlimit=100"));
+children.push(p("Each directory identifier may be combined with the others. subjectId or subjectName is additionally constrained by any supplied university, college, course, and semester values. Results can also be constrained by batch and exam type. Invalid MongoDB IDs return 400."));
+children.push(p("Request examples", { heading: HeadingLevel.HEADING_2 }));
+children.push(code("GET /api/qp/v1/images?collegeId=<college>&courseId=<course>&semesterId=<semester>&batchId=<batch>&examTypeId=<examType>&limit=100\nGET /api/qp/v1/images?subjectId=<subject>&universityId=<university>&collegeId=<college>&courseId=<course>&semesterId=<semester>&batchId=<batch>&limit=100\nGET /api/qp/v1/images?subjectId=<subject>&limit=100"));
+children.push(p("Authenticated success response example", { heading: HeadingLevel.HEADING_2 }));
+children.push(code(JSON.stringify({
+  success: true,
+  pagination: { total: 1, page: 1, limit: 100, totalPages: 1 },
+  data: [{
+    _id: "<question-paper-record-id>",
+    subject: { _id: "<subject-id>", name: "Generative AI", course: { _id: "<course-id>", name: "MCA" }, semester: { _id: "<semester-id>", semesterNumber: 3 } },
+    college: { _id: "<college-id>", name: "NMAMIT", university: { _id: "<university-id>", name: "Nitte University" } },
+    batch: { _id: "<batch-id>", startYear: "2025", endYear: "2027" },
+    examtype: { _id: "<exam-type-id>", name: "MSE 2" },
+    imageUrls: ["https://cdn.example.com/question-paper-page-1.jpg"],
+  }],
+}, null, 2)));
+children.push(p("No matches return success=true with an empty data array and total=0. Errors: 400 invalid identifier; 500 unexpected database failure."));
+
 children.push(p("Push Notifications", { heading: HeadingLevel.HEADING_1 }));
 children.push(p("All notification endpoints use the authenticated Learnix Bearer token. Send, test, schedule, cancel and history require the admin or superadmin role. Notification requests disable shared caching. FCM acceptance is not confirmed device delivery."));
 children.push(p("Register this signed-in Android device", { heading: HeadingLevel.HEADING_2 }));
