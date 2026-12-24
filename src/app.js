@@ -17,8 +17,12 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import { authenticate } from "./common/middleware/authenticate.js";
 import mongoose from "mongoose";
 import { connectDB } from "./config/database.js";
+import { env } from "./config/env.js";
 
 const app = express();
+// The API is served behind one trusted reverse proxy by default. Override
+// TRUST_PROXY_HOPS when the production proxy chain has a different length.
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 // Global Middlewares
 app.use(

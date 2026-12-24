@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 // Resolve .env from this backend project, independent of the process cwd.
 dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
+const trustProxyRaw = process.env.TRUST_PROXY_HOPS;
+const trustProxyHops = trustProxyRaw == null ? 1 : Number.parseInt(trustProxyRaw, 10);
+
 export const env = {
+  TRUST_PROXY_HOPS: Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1,
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: process.env.PORT || 5000,
   MONGO_URI: process.env.MONGO_URI || process.env.MONGODB_URI || "",

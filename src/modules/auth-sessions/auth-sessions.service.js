@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 import UserLoginInfo from "../../models/user/UserLoginInfo.js";
 import User from "../../models/user/User.js";
 import redis from "../../config/redis.js";
@@ -8,6 +9,23 @@ import { getJwtSecret } from "../../common/utils/auth.helper.js";
 const key = id => `auth:session:${id}`;
 const MAX_ACTIVE_SESSIONS = 5;
 const hashToken = value => crypto.createHash("sha256").update(value).digest("hex");
+
+function normalizeIpAddress(value) {
+  let address = String(value || "").trim();
+  if (!address) return null;
+  if (address.startsWith("[")) address = address.slice(1, address.indexOf("]") > 0 ? address.indexOf("]") : undefined);
+  if (address.toLowerCase().startsWith("::ffff:")) address = address.slice(7);
+  return isIP(address) ? address : null;
+}
+
+function isLoopbackIp(address) {
+  return address === "::1" || address === "0:0:0:0:0:0:0:1" || /^127\./.test(address);
+}
+
+function clientIpAddress(req) {
+  const address = normalizeIpAddress(req.ip) || normalizeIpAddress(req.socket?.remoteAddress);
+  return address && !isLoopbackIp(address) ? address : "unknown";
+}
 
 async function withUserLock(userId, callback) {
   if (!redis) return callback();
@@ -61,7 +79,7 @@ export async function createNativeSession(user, req) {
       userId: user._id, sessionId, accessTokenHash: hashToken(token), refreshTokenHash: hashToken(refreshToken), deviceId,
       clientType: "native", deviceType: req.headers["x-device-type"] || "android",
       browser: req.headers["x-device-browser"] || "Learnix Android App", os: req.headers["x-device-os"] || "android",
-      ipAddress: req.ip || "unknown", loginAt: issuedAt, tokenGeneratedAt: issuedAt, expiresAt, lastActiveAt: issuedAt, status: "active",
+      ipAddress: clientIpAddress(req), loginAt: issuedAt, tokenGeneratedAt: issuedAt, expiresAt, lastActiveAt: issuedAt, status: "active",
     });
     try { await redis?.set(key(sessionId), JSON.stringify({ userId: String(user._id), status: "active" }), "EX", 30 * 86400); }
     catch { /* MongoDB status remains authoritative when Redis is unavailable. */ }
