@@ -1,4 +1,5 @@
 import QPSubjects from "../../../../models/question-papers/QPSubjects.js";
+import QPImages from "../../../../models/question-papers/QPImages.js";
 
 function escapeRegex(text = "") {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -29,12 +30,23 @@ export class QPSubjectsService {
       const words = cleanQuery.split(/\s+/).filter(Boolean);
 
       let query = {};
+      const keywordConditions = words.flatMap((word) => {
+        const regex = { $regex: escapeRegex(word), $options: "i" };
+        return [{ name: regex }, { keywords: regex }];
+      });
+      const imageKeywordRows = await QPImages.find({
+        $or: words.map((word) => ({ keywords: { $regex: escapeRegex(word), $options: "i" } })),
+      }).select("subject keywords").lean();
+      const imageKeywordSubjectIds = [...new Set(imageKeywordRows.map((row) => String(row.subject)).filter(Boolean))];
+      const imageKeywordsBySubject = new Map();
+      for (const row of imageKeywordRows) {
+        const key = String(row.subject || "");
+        if (!key) continue;
+        const existing = imageKeywordsBySubject.get(key) || [];
+        imageKeywordsBySubject.set(key, existing.concat(Array.isArray(row.keywords) ? row.keywords : []));
+      }
       if (words.length > 0) {
-        query = {
-          $or: words.map((w) => ({
-            name: { $regex: escapeRegex(w), $options: "i" },
-          })),
-        };
+        query = { $or: [...keywordConditions, ...(imageKeywordSubjectIds.length ? [{ _id: { $in: imageKeywordSubjectIds } }] : [])] };
       }
 
       const allRecords = await QPSubjects.find(query).lean();
@@ -45,14 +57,23 @@ export class QPSubjectsService {
           .map((r) => {
             let score = 0;
             const text = (r.name || "").toLowerCase();
+            const imageKeywords = imageKeywordsBySubject.get(String(r._id)) || [];
+            const keywordText = [
+              ...(Array.isArray(r.keywords) ? r.keywords : []),
+              ...imageKeywords,
+            ].join(" ").toLowerCase();
             if (text.includes(cleanQuery)) score += 20;
             if (text.startsWith(cleanQuery)) score += 10;
+            if (keywordText.includes(cleanQuery)) score += 15;
             for (const word of words) {
               if (text.includes(word)) {
                 score += 5;
+              } else if (keywordText.includes(word)) {
+                score += 8;
               }
             }
-            return { r, score };
+            const { keywords, ...record } = r;
+            return { r: record, score };
           })
           .filter((item) => item.score > 0)
           .sort(
@@ -100,7 +121,7 @@ export class QPSubjectsService {
         limit: pageSize,
         totalPages: Math.ceil(total / pageSize) || 1,
       },
-      data: records,
+      data: records.map(({ keywords, ...record }) => record),
     };
   }
 }

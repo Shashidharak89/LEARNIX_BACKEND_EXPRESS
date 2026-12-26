@@ -7,10 +7,10 @@ import SMSubject from "../../../../models/study-materials/SMSubject.js";
 import SMFiles from "../../../../models/study-materials/SMFiles.js";
 
 const searchConfigs = [
-  { model: SMUniversity, name: "university", fields: ["name", "city", "district"] },
-  { model: SMCollege, name: "college", fields: ["name", "location"] },
-  { model: SMCourse, name: "course", fields: ["name"] },
-  { model: SMSubject, name: "subject", fields: ["name"] },
+  { model: SMUniversity, name: "university", fields: ["name", "city", "district", "keywords"] },
+  { model: SMCollege, name: "college", fields: ["name", "location", "keywords"] },
+  { model: SMCourse, name: "course", fields: ["name", "keywords"] },
+  { model: SMSubject, name: "subject", fields: ["name", "keywords"] },
 ];
 
 export class SMSearchService {
@@ -45,18 +45,23 @@ export class SMSearchService {
       return results
         .map((r) => {
           let score = 0;
-          const text = fields.map((f) => r[f] || "").join(" ").toLowerCase();
+          const keywordText = Array.isArray(r.keywords) ? r.keywords.join(" ").toLowerCase() : "";
+          const text = fields.filter((field) => field !== "keywords").map((field) => r[field] || "").join(" ").toLowerCase();
           const primaryName = (r.name || "").toLowerCase();
 
           if (text.includes(cleanQuery)) score += 20;
           if (primaryName.startsWith(cleanQuery)) score += 10;
+          if (keywordText.includes(cleanQuery)) score += 15;
 
           for (const word of words) {
             if (text.includes(word)) {
               score += 5;
+            } else if (keywordText.includes(word)) {
+              score += 8;
             }
           }
-          return { ...r, __type: name, __score: score };
+          const { keywords, ...record } = r;
+          return { ...record, __type: name, __score: score };
         })
         .filter((r) => r.__score > 0);
     });
@@ -408,7 +413,7 @@ export class SMSearchService {
           $regex: w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
           $options: "i",
         },
-      }));
+      })).flatMap((condition) => [condition, { keywords: condition.name }]);
       const matchingCourses = await SMCourse.find({ $or: courseOr })
         .select("_id")
         .lean();
@@ -419,6 +424,7 @@ export class SMSearchService {
         return [
           { name: { $regex: escaped, $options: "i" } },
           { location: { $regex: escaped, $options: "i" } },
+          { keywords: { $regex: escaped, $options: "i" } },
         ];
       });
       const matchingColleges = await SMCollege.find({ $or: collegeOr })
@@ -426,12 +432,10 @@ export class SMSearchService {
         .lean();
       const collegeIds = matchingColleges.map((c) => c._id);
 
-      const subjectOr = words.map((w) => ({
-        name: {
-          $regex: w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-          $options: "i",
-        },
-      }));
+      const subjectOr = words.flatMap((w) => {
+        const regex = { $regex: w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+        return [{ name: regex }, { keywords: regex }];
+      });
 
       if (courseIds.length > 0) {
         subjectOr.push({ course: { $in: courseIds } });
@@ -458,6 +462,10 @@ export class SMSearchService {
           const subjectName = (r.name || "").toLowerCase();
           const courseName = (r.course?.name || "").toLowerCase();
           const collegeName = (r.college?.name || "").toLowerCase();
+          const keywordText = Array.isArray(r.keywords) ? r.keywords.join(" ").toLowerCase() : "";
+          const parentKeywordText = [r.course?.keywords, r.college?.keywords]
+            .flatMap((values) => Array.isArray(values) ? values : [])
+            .join(" ").toLowerCase();
           const fullCombinedText = `${subjectName} ${courseName} ${collegeName}`;
 
           if (subjectName.includes(cleanQuery)) {
@@ -466,16 +474,28 @@ export class SMSearchService {
           if (subjectName.startsWith(cleanQuery)) {
             score += 10;
           }
+          if (keywordText.includes(cleanQuery) || parentKeywordText.includes(cleanQuery)) {
+            score += 15;
+          }
 
           for (const word of words) {
             if (subjectName.includes(word)) {
               score += 5;
+            } else if (keywordText.includes(word) || parentKeywordText.includes(word)) {
+              score += 8;
             } else if (courseName.includes(word) || collegeName.includes(word)) {
               score += 2;
             }
           }
 
-          return { r, score };
+          const { keywords, ...record } = r;
+          for (const field of ["college", "course", "sem", "batch"]) {
+            if (record[field] && typeof record[field] === "object") {
+              const { keywords: _nestedKeywords, ...cleanNested } = record[field];
+              record[field] = cleanNested;
+            }
+          }
+          return { r: record, score };
         })
         .filter((item) => item.score > 0)
         .sort(
@@ -499,7 +519,16 @@ export class SMSearchService {
         limit: l,
         totalPages: Math.ceil(total / l),
       },
-      data: records,
+      data: records.map((record) => {
+        const { keywords, ...clean } = record;
+        for (const field of ["college", "course", "sem", "batch"]) {
+          if (clean[field] && typeof clean[field] === "object") {
+            const { keywords: _nestedKeywords, ...nested } = clean[field];
+            clean[field] = nested;
+          }
+        }
+        return clean;
+      }),
     };
   }
 
