@@ -112,16 +112,16 @@ export class ResourceService {
 
       return {
         _id: item._id,
-        topic: item.topic,
-        content: item.content || "",
+        topic: typeof item.topic === "string" ? item.topic : "",
+        content: typeof item.content === "string" ? item.content : "",
         images: slicedImages,
         totalImages: rawImages.length,
         downloadlink: item.downloadlink || "",
         visibility: item.visibility || "public",
-        timestamp: item.timestamp,
-        subjectId: item.subjectId || null,
-        subject: subject ? subject.subject : null,
-        userId: effectiveUserId || null,
+        timestamp: item.timestamp instanceof Date ? item.timestamp.toISOString() : (item.timestamp || ""),
+        subjectId: subject?._id?.toString() || item.subjectId?.toString() || "",
+        subject: typeof subject?.subject === "string" ? subject.subject : "",
+        userId: effectiveUserId?.toString() || "",
         author: {
           name: user?.name || null,
           usn: user?.usn || null,

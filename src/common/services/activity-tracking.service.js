@@ -46,37 +46,33 @@ function activityForRequest(req) {
   };
 }
 
-export function trackAuthenticatedRequest(req, res, next) {
-  if (!req.user?._id && !req.user?.id) return next();
-  const event = activityForRequest(req);
-  if (!event) return next();
-  let recorded = false;
-  res.once("finish", () => {
-    if (recorded || res.statusCode >= 400) return;
-    recorded = true;
-    docClient.send(new PutCommand({ TableName: USER_ACTIVITIES_TABLE, Item: event }))
-      .catch((error) => console.warn("[Activity] Could not record request:", error?.message || error));
-  });
-  return next();
-}
-
 export function trackSuccessfulAuthenticatedResponse(req, res, next) {
-  if (!req.user?._id && !req.user?.id) return next();
-  const event = activityForRequest(req);
-  if (event) {
-    res.once("finish", () => {
-      if (res.statusCode < 400) {
-        docClient.send(new PutCommand({ TableName: USER_ACTIVITIES_TABLE, Item: event }))
-          .catch((error) => console.warn("[Activity] Could not record request:", error?.message || error));
-      }
-    });
+  try {
+    if (req.user?._id || req.user?.id) {
+      const event = activityForRequest(req);
+      if (event) res.once("finish", () => {
+        if (res.statusCode < 400) writeActivity(event);
+      });
+    }
+  } catch (error) {
+    console.warn("[Activity] Tracking skipped:", error?.message || error);
   }
   return next();
 }
 
+function writeActivity(item) {
+  Promise.resolve()
+    .then(() => docClient.send(new PutCommand({ TableName: USER_ACTIVITIES_TABLE, Item: item })))
+    .catch((error) => console.warn("[Activity] Could not record request:", error?.message || error));
+}
+
 export function trackSearches(req, res, next) {
-  const keyword = req.query?.keyword ?? req.query?.q ?? req.query?.query ?? req.query?.search;
-  if (typeof keyword === "string") recordRequestSearch(req, keyword);
+  try {
+    const keyword = req.query?.keyword ?? req.query?.q ?? req.query?.query ?? req.query?.search;
+    if (typeof keyword === "string" && keyword.trim()) recordRequestSearch(req, keyword);
+  } catch (error) {
+    console.warn("[Search] Tracking skipped:", error?.message || error);
+  }
   return next();
 }
 
@@ -90,6 +86,7 @@ function searchSource(path) {
 }
 
 export function recordRequestSearch(req, keyword) {
+  try {
   const cleanKeyword = String(keyword ?? "").trim().replace(/^["']|["']$/g, "").trim();
   const source = searchSource(req.path || req.originalUrl || "");
   if (!cleanKeyword || !source) return;
@@ -124,7 +121,11 @@ export function recordRequestSearch(req, keyword) {
     ip,
     userAgent: userAgent.slice(0, 300) || null,
   };
-  docClient.send(new PutCommand({ TableName: SEARCHES_TABLE, Item: item }))
+  Promise.resolve()
+    .then(() => docClient.send(new PutCommand({ TableName: SEARCHES_TABLE, Item: item })))
     .catch((error) => console.warn("[Search] Could not record query:", error?.message || error));
+  } catch (error) {
+    console.warn("[Search] Could not prepare query record:", error?.message || error);
+  }
 }
 
