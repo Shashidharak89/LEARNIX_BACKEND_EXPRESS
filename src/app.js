@@ -18,6 +18,7 @@ import { authenticate } from "./common/middleware/authenticate.js";
 import mongoose from "mongoose";
 import { connectDB } from "./config/database.js";
 import { env } from "./config/env.js";
+import { trackAuthenticatedRequest } from "./common/services/activity-tracking.service.js";
 
 const app = express();
 // The API is served behind one trusted reverse proxy by default. Override
@@ -35,6 +36,10 @@ app.use(
 
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
+
+// Authenticated requests are recorded after successful responses without
+// changing their response payload or waiting for DynamoDB writes.
+app.use(trackAuthenticatedRequest);
 
 // Health Check
 app.get("/health", (req, res) => {

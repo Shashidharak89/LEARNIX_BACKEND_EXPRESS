@@ -12,3 +12,5 @@ export const docClient = DynamoDBDocumentClient.from(
 );
 export const KEEP_TABLE = env.DYNAMODB_KEEP_TABLE;
 export const LEARN_LATER_TABLE = env.DYNAMODB_LEARN_LATER_TABLE;
+export const SEARCHES_TABLE = env.DYNAMODB_SEARCHES_TABLE;
+export const USER_ACTIVITIES_TABLE = env.DYNAMODB_USER_ACTIVITIES_TABLE;

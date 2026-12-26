@@ -4,6 +4,7 @@ import {
 } from "../utils/auth.helper.js";
 import User from "../../models/user/User.js";
 import { authenticateRequestToken } from "../../modules/auth-sessions/auth-sessions.service.js";
+import { trackSuccessfulAuthenticatedResponse } from "../services/activity-tracking.service.js";
 
 /**
  * Authentication middleware that verifies JWT token from Authorization header
@@ -52,7 +53,7 @@ export async function authenticate(req, res, next) {
     // Attach authenticated user to request
     req.user = user;
     req.token = token;
-    return next();
+    return trackSuccessfulAuthenticatedResponse(req, res, next);
   } catch (err) {
     return next(new ApiError(500, "Internal server error during authentication"));
   }

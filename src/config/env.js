@@ -24,4 +24,6 @@ export const env = {
   AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY || "",
   DYNAMODB_KEEP_TABLE: process.env.DYNAMODB_KEEP_TABLE || "LearnixKeep",
   DYNAMODB_LEARN_LATER_TABLE: process.env.DYNAMODB_LEARN_LATER_TABLE || "LearnixLearnLater",
+  DYNAMODB_SEARCHES_TABLE: process.env.DYNAMODB_SEARCHES_TABLE || "LearnixSearches",
+  DYNAMODB_USER_ACTIVITIES_TABLE: process.env.DYNAMODB_USER_ACTIVITIES_TABLE || "LearnixUserActivities",
 };

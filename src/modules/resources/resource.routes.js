@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { getResources, getResourceById, getRecentSubjects } from "./resource.controller.js";
 import { optionalAuthenticate } from "../../common/middleware/authenticate.js";
+import { trackSearches } from "../../common/services/activity-tracking.service.js";
 
 const router = Router();
+router.use(trackSearches);
 
 // GET /api/resources/getresources?page=1&size=10&keyword=""
 router.get("/getresources", getResources);

@@ -8,8 +8,10 @@ import compiledRoutes from "./compiled/compiled.routes.js";
 import imagesRoutes from "./images/images.routes.js";
 import { getSubjects } from "./subjects/subjects.controller.js";
 import { authenticate, optionalAuthenticate } from "../../../common/middleware/authenticate.js";
+import { trackSearches } from "../../../common/services/activity-tracking.service.js";
 
 const router = Router();
+router.use(trackSearches);
 
 // /api/qp/v1/subjects?page=1&size=20&keyword="" (Handles both initial load and search)
 router.use("/subjects", subjectsRoutes);

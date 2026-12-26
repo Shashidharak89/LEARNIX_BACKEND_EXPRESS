@@ -6,6 +6,7 @@ import authorizedUpdatesRoutes from "./authorized/authorized-updates.routes.js";
 import latestTitlesRoutes from "./latest-titles/latest-titles.routes.js";
 import { authenticate, optionalAuthenticate } from "../../common/middleware/authenticate.js";
 import { uploadFilesMiddleware } from "../../common/middleware/upload.js";
+import { trackSearches } from "../../common/services/activity-tracking.service.js";
 import {
   createUpdateDirect,
   updateUpdateById,
@@ -13,6 +14,7 @@ import {
 } from "./authorized/authorized-updates.controller.js";
 
 const router = Router();
+router.use(trackSearches);
 
 // Backwards-compatible Android updates library endpoints.
 router.get("/learn-later", authenticate, asyncHandler(async (req,res) => {

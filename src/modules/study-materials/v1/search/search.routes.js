@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { trackSearches } from "../../../../common/services/activity-tracking.service.js";
 import {
   searchAll,
   searchUniversities,
@@ -11,6 +12,7 @@ import {
 } from "./search.controller.js";
 
 const router = Router();
+router.use(trackSearches);
 
 // GET /api/sm/v1/search/all
 router.get("/all", searchAll);
