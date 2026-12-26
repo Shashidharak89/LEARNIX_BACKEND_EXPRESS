@@ -18,6 +18,7 @@ import { authenticate } from "./common/middleware/authenticate.js";
 import mongoose from "mongoose";
 import { connectDB } from "./config/database.js";
 import { env } from "./config/env.js";
+import homeSearchRoutes from "./modules/home-search/home-search.routes.js";
 
 const app = express();
 // The API is served behind one trusted reverse proxy by default. Override
@@ -68,6 +69,8 @@ app.use(async (req, res, next) => {
 });
 
 app.use("/api/library", libraryRoutes);
+app.use("/api/home-search", homeSearchRoutes);
+app.use("/api/hero-search", homeSearchRoutes);
 app.use("/api", notificationRoutes);
 app.use("/api/auth/sessions", authSessionRoutes);
 app.use("/api/auth", authRoutes);

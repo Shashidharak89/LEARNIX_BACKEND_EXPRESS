@@ -77,6 +77,7 @@ export function trackSearches(req, res, next) {
 }
 
 function searchSource(path) {
+  if (/^\/api\/(?:home-search|hero-search)(?:\/|$)/.test(path)) return "home";
   if (/^\/api\/(?:sm|study-materials)(?:\/|$)/.test(path)) return "study materials";
   if (/^\/api\/qp(?:\/|$)/.test(path)) return "question papers";
   if (/^\/api\/(?:resources|work)(?:\/|$)/.test(path)) return "resources";
@@ -88,7 +89,7 @@ function searchSource(path) {
 export function recordRequestSearch(req, keyword) {
   try {
   const cleanKeyword = String(keyword ?? "").trim().replace(/^["']|["']$/g, "").trim();
-  const source = searchSource(req.path || req.originalUrl || "");
+  const source = searchSource(req.originalUrl || req.path || "");
   if (!cleanKeyword || !source) return;
   const userId = req.user?._id ? String(req.user._id) : null;
   const ip = req.ip || req.socket?.remoteAddress || null;
