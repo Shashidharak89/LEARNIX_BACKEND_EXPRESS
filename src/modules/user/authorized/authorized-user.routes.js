@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { getMe } from "./authorized-user.controller.js";
+import { getMe, updateProfile } from "./authorized-user.controller.js";
 import {
   getUserUpdates,
   updateUpdateById,
   deleteUpdateById,
 } from "../../updates/authorized/authorized-updates.controller.js";
 import { authenticate } from "../../../common/middleware/authenticate.js";
+import { uploadFilesMiddleware } from "../../../common/middleware/upload.js";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.use(authenticate);
 router.get("/me", getMe);
 router.post("/me", getMe);
 router.get("/profile", getMe);
+router.put("/update-profile", uploadFilesMiddleware, updateProfile);
 
 // Authenticated user updates endpoints
 // GET /updates, GET /updates/getupdates

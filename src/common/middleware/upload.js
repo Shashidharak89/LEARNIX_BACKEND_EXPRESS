@@ -43,9 +43,9 @@ export const uploadFilesMiddleware = (req, res, next) => {
             )
           );
         }
-        return next(new ApiError(400, `Multer upload error: ${err.message}`));
+        return next(new ApiError(400, "The selected file could not be uploaded. Please choose a supported file and try again."));
       }
-      return next(new ApiError(400, err.message || "File upload processing error"));
+      return next(new ApiError(400, "The selected file could not be uploaded. Please try again."));
     }
 
     // Normalize req.files to a flat array so controllers can simply inspect `req.uploadedFiles`

@@ -104,7 +104,7 @@ app.use("/api", userRoutes);
 
 // 404 Route Handler
 app.use((req, res, next) => {
-  next(new ApiError(404, `Route ${req.originalUrl} not found`));
+  next(new ApiError(404, "The requested endpoint was not found."));
 });
 
 // Central Error Handling Middleware
