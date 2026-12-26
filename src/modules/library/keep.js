@@ -22,14 +22,15 @@ export async function listKeepItems(userId, { page, size, search = "", type = "a
     cursor = result.LastEvaluatedKey;
   } while (cursor);
 
-  const query = search.trim().slice(0, 200).toLowerCase();
+  const query = String(search || "").trim().slice(0, 200).toLowerCase();
+  const filterType = typeof type === "string" ? type : "all";
   const filtered = items
-    .filter((item) => type === "all" || item.type === type)
+    .filter((item) => filterType === "all" || !filterType || item.type === filterType)
     .filter((item) => !query || [item.title, item.content, item.url, item.file?.name]
       .some((value) => String(value || "").toLowerCase().includes(query)))
     .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
-      (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt) ||
-      a.itemId.localeCompare(b.itemId));
+      String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")) ||
+      String(a.itemId || "").localeCompare(String(b.itemId || "")));
   const safeSize = Math.min(50, keepPageNumber(size, KEEP_PAGE_SIZE));
   const pages = Math.ceil(filtered.length / safeSize);
   const safePage = Math.min(keepPageNumber(page), Math.max(1, pages));

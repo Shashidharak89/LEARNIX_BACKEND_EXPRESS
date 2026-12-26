@@ -169,15 +169,15 @@ export async function getLearnLaterItems(userId, { type, search, sort = "newest"
   }
 
   // Filter by search keyword if requested
-  if (search && search.trim()) {
+  if (typeof search === "string" && search.trim()) {
     const q = search.toLowerCase().trim();
     filtered = filtered.filter((it) => {
-      const titleMatch = (it.title || "").toLowerCase().includes(q);
-      const subMatch = (it.subtitle || "").toLowerCase().includes(q);
-      const descMatch = (it.description || "").toLowerCase().includes(q);
-      const typeMatch = (it.type || "").toLowerCase().includes(q);
-      const metaSubject = (it.metadata?.subjectName || "").toLowerCase().includes(q);
-      const metaExam = (it.metadata?.examName || "").toLowerCase().includes(q);
+      const titleMatch = String(it.title || "").toLowerCase().includes(q);
+      const subMatch = String(it.subtitle || "").toLowerCase().includes(q);
+      const descMatch = String(it.description || "").toLowerCase().includes(q);
+      const typeMatch = String(it.type || "").toLowerCase().includes(q);
+      const metaSubject = String(it.metadata?.subjectName || "").toLowerCase().includes(q);
+      const metaExam = String(it.metadata?.examName || "").toLowerCase().includes(q);
       return titleMatch || subMatch || descMatch || typeMatch || metaSubject || metaExam;
     });
   }
