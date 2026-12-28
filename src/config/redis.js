@@ -8,13 +8,10 @@ if (env.REDIS_URL) {
     redisClient = new Redis(env.REDIS_URL, {
       maxRetriesPerRequest: 3,
       connectTimeout: 5000,
+      commandTimeout: 2000,
       enableOfflineQueue: false,
       retryStrategy(times) {
-        if (times > 3) {
-          console.warn("[Redis] Maximum reconnect attempts reached. Falling back to DB.");
-          return null; // Stop reconnecting after 3 attempts
-        }
-        return Math.min(times * 200, 2000);
+        return Math.min(times * 200, 5000);
       },
     });
     redisClient.on("connect", () => {
