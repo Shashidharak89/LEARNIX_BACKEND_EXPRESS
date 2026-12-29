@@ -13,7 +13,11 @@ export class LatestTitlesService {
     // Public cache is shared. User scoped titles are queried separately.
     if (!userId) {
       const cachedData = await CacheService.get(CACHE_KEY);
-      if (cachedData) return { ...cachedData, source: "cache" };
+      // Older or partially-written cache entries may not contain the shape
+      // consumed by the Android home screen. Ignore those and rebuild from Mongo.
+      if (Array.isArray(cachedData?.titles) && Array.isArray(cachedData?.updates)) {
+        return { ...cachedData, source: "cache" };
+      }
     }
 
     // 2. Fetch from MongoDB if cache miss
